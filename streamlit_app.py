@@ -1,6 +1,7 @@
 """ESG Wealth Managers: interactive 60/40 simulator (2270 Financial Modeling, Nova SBE).
 The calculation functions below are identical to Section 4 of the group notebook."""
 from io import StringIO
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -98,14 +99,25 @@ def performance(p, b, rf, days=252):
 # ------------------------------------------------------------------------
 
 
-@st.cache_data(show_spinner="Downloading prices and the ECB rate...")
+DATA_FILE = Path(__file__).parent / "data_snapshot.csv"   # saved from the notebook (same API, same fixed dates)
+
+
+@st.cache_data(show_spinner="Loading prices and the ECB rate...")
 def load_data():
+    # Yahoo Finance often blocks cloud servers, so the app reads a snapshot of the
+    # notebook's own download (fixed dates -> identical numbers). Live download is the fallback.
+    if DATA_FILE.exists():
+        snap = pd.read_csv(DATA_FILE, index_col=0, parse_dates=True, float_precision="round_trip")
+        return snap[ESG + CONV], snap["rf"]
+
     data = yf.download(ESG + CONV, start=START_DATE, end=END_DATE,
                        interval="1d", auto_adjust=True, progress=False)
     prices = data["Close"][ESG + CONV]
     prices.index = prices.index.tz_localize(None)
     prices = prices.dropna()
     returns = prices.pct_change().dropna()
+    if returns.empty:
+        raise RuntimeError("Yahoo Finance returned no data. Please try again in a few minutes.")
 
     url = "https://data-api.ecb.europa.eu/service/data/FM/D.U2.EUR.4F.KR.DFR.LEV"
     response = requests.get(url, params={"startPeriod": START_DATE, "format": "csvdata"},

@@ -14,5 +14,8 @@ streamlit run streamlit_app.py
 ```
 
 ## Data
-Downloaded at start-up through APIs: Yahoo Finance (`yfinance`) and the ECB Data Portal.
-No data files are needed.
+The app reads `data_snapshot.csv`: the daily ETF returns (Yahoo Finance via `yfinance`) and the
+ECB deposit facility rate (ECB Data Portal), saved from the group notebook's own API download with
+the same fixed dates (22 Nov 2017 to 27 Nov 2026). Yahoo Finance often blocks downloads from cloud
+servers, so the snapshot keeps the app reliable and its numbers identical to the notebook. If the
+file is missing, the app downloads the data live instead.
